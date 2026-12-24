@@ -1,0 +1,53 @@
+[workspace]
+members = []
+resolver = "3"
+
+[workspace.package]
+version = "0.5.0-dev"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+getrandom = "0.4"
+serde_json = "1"
+bd-search = { version = "=0.5.0-dev", path = "../bd-search" }
+serde = { version = "1", features = ["derive"] }
+unicode-segmentation = "1"
+unicode-width = "0.2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+
+[package]
+name = "bd-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Collaborative command editing and persistent multi-view text documents"
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bd-search.workspace = true
+unicode-segmentation.workspace = true
+unicode-width.workspace = true
+serde.workspace = true
+getrandom = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[features]
+persistence = ["dep:getrandom", "dep:serde_json"]
+
+[[example]]
+name = "recovery"
+required-features = ["persistence"]

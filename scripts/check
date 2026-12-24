@@ -1,0 +1,25 @@
+#!/bin/sh
+# Check this checkout and its declared dependencies without starting a service.
+set -eu
+cd "$(dirname "$0")/.."
+
+cargo fmt --all --check
+cargo check --locked --all-targets
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked --all-features
+RUSTDOCFLAGS="${RUSTDOCFLAGS:-} -D warnings" cargo doc --locked --all-features --no-deps
+cargo run --locked --quiet --example basic
+cargo run --locked --quiet --example document
+
+# A crash before the rename can leave an unrelated partial sibling.
+cargo build --locked --features persistence --example recovery
+python3 - <<'PY'
+from pathlib import Path
+import os, subprocess, tempfile
+exe = Path(os.getenv("CARGO_TARGET_DIR", "target")) / "debug/examples/recovery"
+with tempfile.TemporaryDirectory() as directory:
+    for mode in ["create", "undo", "check"]:
+        subprocess.run([exe, directory, mode], check=True)
+        assert (Path(directory) / "current").stat().st_mode & 0o777 == 0o600
+        (Path(directory) / ".writing-crash").write_bytes(b"BDREPL01")
+PY
